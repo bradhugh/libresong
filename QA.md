@@ -1,0 +1,20 @@
+# First-version verification
+
+Verified 28 September 2026 with local Chromium through Playwright. These results describe the local app and simulated viewport/network conditions, not testing on physical iPad or Android hardware or on the hosted authentication layer.
+
+- Eight focused Node tests pass: transpose/slash chords, metadata and key changes, chord/lyric positions, tabs and custom fingering, incremental import identity, searchable lyrics, chord-tone correctness, same-path duplicate-content updates, and visible unsupported-transpose warnings.
+- Imported all **822** ChordPro files from the supplied Converted Songbooks directory through the browser folder input. All 822 were accepted; auxiliary files were ignored.
+- Artist filter returned **184 Grateful Dead songs**. Combined artist/title query for Scarlet Begonias returned one result.
+- Imported a ZIP containing **2,500 additional synthetic songs**, bringing the browser library to **3,325**. Artist filtering returned all 2,500. An empty song was reported as an import error.
+- Created a two-song setlist, changed an entry from G to A and set capo 2. Setlist key badge updated; the original library song retained G/capo 0.
+- Opened a standard guitar diagram and verified accessible fretboard output. Unit tests check pitch-class correctness of each generated voicing in a representative chord sample.
+- Reordered the setlist, exported a backup, and restored it after the stress import. Restored library returned to 825 songs (822 real files plus 3 original practice charts), with setlist order and settings intact.
+- Autoscroll moves at the slowest setting, pauses, and respects manual scroll. Stage mode, arrow-key navigation, Escape, and night mode exercised.
+- Browser network disabled, app reloaded, song searched/opened, and setlist reopened. Song count, order, transpose and capo persisted offline.
+- Reviewed screenshots at desktop (1440×1000), tablet (820×1180), and phone (390×844) sizes. Phone reader had no document horizontal overflow; chord modal fit the viewport. Tablet settings and text controls remain available.
+- Browser console had no errors or warnings during the exercised flows.
+- Optional WebMCP validation was unavailable: this browser does not expose `document.modelContext`. UI and storage features do not depend on it.
+
+Screenshots and test-only library/ZIP fixtures are in ignored `output/playwright/`; they are not part of the deployed app or published source. No original song files were edited.
+
+Before a live performance, test installation, airplane-mode launch, wake lock and chart scrolling on each actual device. Some supplied charts are lyrics-only or explicitly marked for musical review; successful import does not certify their musical accuracy.

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#14221f" />
+    <meta
+      name="description"
+      content="An offline songbook for practice and live performance. Import ChordPro, build setlists, transpose and explore chords."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Songstage — your songs, ready to play</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2314221f'/%3E%3Cpath d='M22 42V20l25-4v23M22 28l25-4' fill='none' stroke='%23c5ed93' stroke-width='5'/%3E%3Cellipse cx='16' cy='43' rx='8' ry='6' fill='%23c5ed93'/%3E%3Cellipse cx='41' cy='40' rx='8' ry='6' fill='%23c5ed93'/%3E%3C/svg%3E"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <div id="app"><div class="boot">Opening your songbook…</div></div>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <input
+      id="files"
+      type="file"
+      accept=".cho,.chordpro,.chopro,.crd,.pro,.txt,.zip"
+      multiple
+      hidden
+    /><input id="folder" type="file" webkitdirectory multiple hidden /><input
+      id="backup-file"
+      type="file"
+      accept=".json"
+      hidden
+    /><noscript
+      >Songstage needs JavaScript to open and store your song library.</noscript
+    >
+  </body>
+</html>
