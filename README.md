@@ -1,6 +1,6 @@
-# Songstage
+# LibreSong
 
-A subscription-free, device-local ChordPro songbook for Mac, iPad and Android. The working name is **Songstage**; the development project is `chordpro_reader`.
+A subscription-free, device-local ChordPro songbook for Mac, iPad and Android. The working name is **LibreSong**, part of **LibreSuite**; the development project is `chordpro_reader`.
 
 ## Use it
 
@@ -28,7 +28,7 @@ Songs remain in that browser’s IndexedDB. They are not sent to the server, and
 - Setlist creation, rename, add/reorder/remove, repeated entries and individual key/capo settings.
 - Responsive reader, transposition (including slash bass notes), source notes, tabs and mid-song key changes.
 - Guitar diagrams for supported chord types, alternate voicings and source-defined guitar fingerings.
-- Adjustable chart text, night mode, stage mode, autoscroll and keyboard navigation.
+- Adjustable chart text, Lauds, Compline and Vigil themes, stage mode, autoscroll and keyboard navigation.
 - ChordPro source editing and export, browser print/PDF, and full library backup/restore.
 - Installable web manifest, bundled offline assets and service worker.
 
@@ -56,3 +56,9 @@ Source files are directly in `dist/`: `app.mjs` (UI/actions), `core.mjs` (ChordP
 The application uses vendored [fflate 0.8.2](https://github.com/101arrowz/fflate) for ZIP import; its MIT license is included in `dist/vendor/fflate-LICENSE`. No remote fonts, analytics, or runtime CDN dependencies are used. The built-in practice charts are original examples.
 
 WebMCP search/open tools are feature-detected. Browsers without the proposed `document.modelContext` interface use the normal UI; WebMCP is optional and does not affect the reader.
+
+## LibreSuite themes and rename compatibility
+
+Choose **Lauds** (light), **Compline** (dark) or **Vigil** (true black) in Settings & backup. The choice is saved per device and updates the entire app, including charts, dialogs and browser chrome. New installations default to Compline. Existing light/night preferences map to Lauds/Compline. Palettes follow LibreLog’s established LibreSuite tokens; Compline and Lauds theme credit follows that project’s attribution to Joshua Blais.
+
+LibreSong keeps the original IndexedDB identity and the existing site address so existing songs and setlists remain available. New exports use the `libresong` format; version-1 `songstage` backups remain importable. Only unchanged bundled practice charts have their old app-name attribution updated. Close all app tabs/windows and reopen after the service worker downloads this release to activate the update.

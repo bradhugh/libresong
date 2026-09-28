@@ -1,3 +1,4 @@
+// Keep the original database identity so the LibreSong rename preserves existing libraries.
 const DB = "songstage-library";
 let connection;
 export function openDB() {

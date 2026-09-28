@@ -1,9 +1,10 @@
-const CACHE = "songstage-shell-9ffcb875c814";
+const CACHE = "libresong-shell-082cc1589008";
 const ASSETS = [
   "./",
   "./index.html",
   "./app.mjs",
   "./core.mjs",
+  "./themes.mjs",
   "./storage.mjs",
   "./styles.css",
   "./vendor/fflate.mjs",
@@ -21,7 +22,12 @@ self.addEventListener("activate", (event) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("songstage-shell-") && k !== CACHE)
+            .filter(
+              (k) =>
+                (k.startsWith("songstage-shell-") ||
+                  k.startsWith("libresong-shell-")) &&
+                k !== CACHE,
+            )
             .map((k) => caches.delete(k)),
         ),
       )

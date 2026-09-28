@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "Songstage",
-  "short_name": "Songstage",
-  "description": "Your offline songbook for practice and performance",
+  "name": "LibreSong",
+  "short_name": "LibreSong",
+  "description": "Your offline songbook for practice and performance. Part of LibreSuite.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#14221f",
-  "theme_color": "#14221f",
+  "background_color": "#1a1d21",
+  "theme_color": "#1a1d21",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -11,6 +11,7 @@ import {
   DEMOS,
 } from "./core.mjs";
 import * as db from "./storage.mjs";
+import { THEMES, resolveTheme } from "./themes.mjs";
 import { unzipSync, strFromU8 } from "./vendor/fflate.mjs";
 
 const $ = (s) => document.querySelector(s);
@@ -47,7 +48,7 @@ const button = (action, label, ico, cls = "", extra = "") =>
 const uuid = () => crypto.randomUUID();
 let songs = [],
   sets = [],
-  prefs = { font: 21, dark: false, flats: false, speed: 30 };
+  prefs = { font: 21, theme: "compline", flats: false, speed: 30 };
 let state = {
   view: "library",
   query: "",
@@ -116,11 +117,11 @@ function formatKey(s) {
   return s.key || "—";
 }
 function render() {
-  document.body.classList.toggle("dark", prefs.dark);
+  applyTheme();
   document.body.classList.toggle("stage", state.stage);
   document.body.classList.toggle("mobile-reader", state.mobileReader);
   $("#app").innerHTML =
-    `<aside class="sidebar"><a class="brand" href="#" data-action="library">${icon("music")}<span>songstage<span class="brand-dot">.</span></span></a><div class="sidebar-caption">YOUR SONGBOOK</div><nav aria-label="Main navigation">${button("library", "Library", "library", `nav-button ${state.view === "library" ? "active" : ""}`)}${button("setlists", "Setlists", "list", `nav-button ${state.view === "setlists" ? "active" : ""}`)}</nav><div class="sidebar-rule"></div><div class="sidebar-label">ON THIS DEVICE <span>${songs.length}</span></div><p class="sidebar-hint">A little practice.<br>A great set.</p><div class="sidebar-bottom">${button("import", "Import songs", "plus", "primary import-side")}${button("settings", "Settings & backup", "settings", "nav-button")}<div class="storage-status">${icon(offlineReady ? "check" : "music")}<span>${offlineReady ? "Ready for offline play" : "Stored on this device"}</span></div></div></aside><main class="workspace"><section class="browser-panel" aria-label="Song library"><div class="browser-head"><div class="eyebrow">${state.view === "library" ? "THE COLLECTION" : "READY TO PLAY"}</div><div class="heading-row"><h1>${state.view === "library" ? "Library" : "Setlists"}</h1>${button(state.view === "library" ? "import" : "new-set", "", "plus", "round-button", `aria-label="${state.view === "library" ? "Import songs" : "Create setlist"}"`)}</div><p class="panel-subtitle">${state.view === "library" ? `${songs.length.toLocaleString()} songs · always within reach` : `${sets.length} setlist${sets.length === 1 ? "" : "s"} · find your flow`}</p></div><div id="browser-body">${state.view === "library" ? libraryShell() : setlistsShell()}</div><footer class="browser-footer">${state.view === "library" ? button("new-song", "New song", "edit", "text-button") : button("new-set", "Create a setlist", "plus", "text-button")}<span>LOCAL LIBRARY</span></footer></section><section class="reader-panel" aria-label="Song reader">${reader()}</section></main><nav class="mobile-nav" aria-label="Mobile navigation">${button("library", "Library", "library", state.view === "library" ? "active" : "")}${button("setlists", "Setlists", "list", state.view === "setlists" ? "active" : "")}${button("import", "Import", "plus")}${button("settings", "Settings", "settings")}</nav>`;
+    `<aside class="sidebar"><a class="brand" href="#" data-action="library" aria-label="LibreSong library">${icon("music")}<span>LibreSong</span></a><div class="suite-label">LIBRESUITE</div><div class="sidebar-caption">YOUR SONGBOOK</div><nav aria-label="Main navigation">${button("library", "Library", "library", `nav-button ${state.view === "library" ? "active" : ""}`)}${button("setlists", "Setlists", "list", `nav-button ${state.view === "setlists" ? "active" : ""}`)}</nav><div class="sidebar-rule"></div><div class="sidebar-label">ON THIS DEVICE <span>${songs.length}</span></div><p class="sidebar-hint">A little practice.<br>A great set.</p><div class="sidebar-bottom">${button("import", "Import songs", "plus", "primary import-side")}${button("settings", "Settings & backup", "settings", "nav-button")}<div class="storage-status">${icon(offlineReady ? "check" : "music")}<span>${offlineReady ? "Ready for offline play" : "Stored on this device"}</span></div></div></aside><main class="workspace"><section class="browser-panel" aria-label="Song library"><div class="browser-head"><div class="eyebrow">${state.view === "library" ? "THE COLLECTION" : "READY TO PLAY"}</div><div class="heading-row"><h1>${state.view === "library" ? "Library" : "Setlists"}</h1>${button(state.view === "library" ? "import" : "new-set", "", "plus", "round-button", `aria-label="${state.view === "library" ? "Import songs" : "Create setlist"}"`)}</div><p class="panel-subtitle">${state.view === "library" ? `${songs.length.toLocaleString()} songs · always within reach` : `${sets.length} setlist${sets.length === 1 ? "" : "s"} · find your flow`}</p></div><div id="browser-body">${state.view === "library" ? libraryShell() : setlistsShell()}</div><footer class="browser-footer">${state.view === "library" ? button("new-song", "New song", "edit", "text-button") : button("new-set", "Create a setlist", "plus", "text-button")}<span>LOCAL LIBRARY</span></footer></section><section class="reader-panel" aria-label="Song reader">${reader()}</section></main><nav class="mobile-nav" aria-label="Mobile navigation">${button("library", "Library", "library", state.view === "library" ? "active" : "")}${button("setlists", "Setlists", "list", state.view === "setlists" ? "active" : "")}${button("import", "Import", "plus")}${button("settings", "Settings", "settings")}</nav>`;
   if (state.view === "library") renderSongList();
 }
 function libraryShell() {
@@ -283,7 +284,7 @@ function toggleScroll() {
 function importDialog() {
   modal(
     "Bring your songs.",
-    `<p class="modal-intro">Import ChordPro files from your device. Your collection stays here, ready to play offline.</p><div class="import-options">${button("choose-folder", `<strong>Choose a folder</strong><span>Include all subfolders · best on Mac</span>`, "folder", "import-option")}${button("choose-files", `<strong>Choose files or a ZIP</strong><span>ChordPro files · handy on iPad and Android</span>`, "upload", "import-option")}</div><div class="import-note">Supports .cho, .chordpro, .chopro, .crd, .pro and .txt. Exact duplicates are skipped; changed files at the same path are updated.</div><p class="muted">Already have a Songstage backup? ${button("choose-backup", "Restore a library", null, "inline-button")}</p>`,
+    `<p class="modal-intro">Import ChordPro files from your device. Your collection stays here, ready to play offline.</p><div class="import-options">${button("choose-folder", `<strong>Choose a folder</strong><span>Include all subfolders · best on Mac</span>`, "folder", "import-option")}${button("choose-files", `<strong>Choose files or a ZIP</strong><span>ChordPro files · handy on iPad and Android</span>`, "upload", "import-option")}</div><div class="import-note">Supports .cho, .chordpro, .chopro, .crd, .pro and .txt. Exact duplicates are skipped; changed files at the same path are updated.</div><p class="muted">Already have a LibreSong backup? ${button("choose-backup", "Restore a library", null, "inline-button")}</p>`,
   );
 }
 async function importFiles(files) {
@@ -437,18 +438,31 @@ function renderAddResults(query) {
   $("#added-count").textContent =
     `${set.entries.length} songs in this setlist${list.length > 100 ? " · refine your search for more" : ""}`;
 }
+function applyTheme() {
+  const theme = THEMES.find((theme) => theme.id === prefs.theme) || THEMES[1];
+  document.documentElement.dataset.theme = theme.id;
+  document.querySelector('meta[name="theme-color"]').content = theme.background;
+  try {
+    localStorage.setItem("libresong-theme", theme.id);
+  } catch {
+    /* IndexedDB remains authoritative. */
+  }
+}
+function themePicker() {
+  return `<fieldset class="theme-picker"><legend>LibreSuite themes</legend><div class="theme-options">${THEMES.map((theme) => `<label class="theme-card" style="--preview-bg:${theme.background};--preview-accent:${theme.accent};--preview-border:${theme.border}"><input type="radio" id="theme-${theme.id}" name="theme" value="${theme.id}" aria-label="${theme.name}" ${prefs.theme === theme.id ? "checked" : ""}><span class="theme-swatch" aria-hidden="true"></span><strong>${theme.name}</strong><small>${theme.description}</small></label>`).join("")}</div></fieldset>`;
+}
 function settingsDialog() {
   modal(
     "Make it yours.",
-    `<div class="setting-row"><span><strong>Night mode</strong><small>A darker chart for dim stages.</small></span><input id="dark-mode" type="checkbox" role="switch" aria-label="Night mode" ${prefs.dark ? "checked" : ""}></div><div class="setting-row"><span><strong>Prefer flats when transposing</strong><small>Show B♭ instead of A♯, for example.</small></span><input id="prefer-flats" type="checkbox" role="switch" aria-label="Prefer flats" ${prefs.flats ? "checked" : ""}></div><hr><h3>Your library, on your devices.</h3><p class="muted">Songs are saved in this browser on this device. Export a backup to move your library, setlists and playing keys to your iPad or phone. Sync is not automatic.</p><div class="button-row">${button("backup", "Export backup", "download", "secondary")}${button("choose-backup", "Restore backup", "upload", "secondary")}</div><hr><h3>Install Songstage</h3><p class="muted">On iPad, open in Safari and choose Share → Add to Home Screen. On Android, use Chrome’s Install app or Add to Home screen. On Mac, use Safari’s Add to Dock or Chrome’s Install option.</p><p class="muted">Open the app online once before going offline. Browser data can be cleared by your device; keep a backup of your collection.</p><div class="storage-detail">${offlineReady ? "✓ App saved for offline use" : "App offline cache is preparing or unavailable"} · ${songs.length} songs stored</div><hr>${button("demo", "Add practice charts", "music", "text-button")}`,
+    `${themePicker()}<div class="setting-row"><span><strong>Prefer flats when transposing</strong><small>Show B♭ instead of A♯, for example.</small></span><input id="prefer-flats" type="checkbox" role="switch" aria-label="Prefer flats" ${prefs.flats ? "checked" : ""}></div><hr><h3>Your library, on your devices.</h3><p class="muted">Songs are saved in this browser on this device. Export a backup to move your library, setlists and playing keys to your iPad or phone. Sync is not automatic.</p><div class="button-row">${button("backup", "Export backup", "download", "secondary")}${button("choose-backup", "Restore backup", "upload", "secondary")}</div><hr><h3>Install LibreSong</h3><p class="muted">On iPad, open in Safari and choose Share → Add to Home Screen. On Android, use Chrome’s Install app or Add to Home screen. On Mac, use Safari’s Add to Dock or Chrome’s Install option.</p><p class="muted">Open the app online once before going offline. Browser data can be cleared by your device; keep a backup of your collection.</p><div class="storage-detail">${offlineReady ? "✓ App saved for offline use" : "App offline cache is preparing or unavailable"} · ${songs.length} songs stored</div><hr>${button("demo", "Add practice charts", "music", "text-button")}<p class="app-identity">LibreSong<span>Part of LibreSuite</span></p>`,
   );
 }
 function backup() {
   download(
-    "songstage-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+    "libresong-backup-" + new Date().toISOString().slice(0, 10) + ".json",
     JSON.stringify(
       {
-        format: "songstage",
+        format: "libresong",
         version: 1,
         exportedAt: new Date().toISOString(),
         songs: songs.map(({ lines, search, ...s }) => s),
@@ -460,6 +474,15 @@ function backup() {
   );
   toast("Backup exported. Keep a copy on another device.");
 }
+function renameBundledDemo(song) {
+  // Exact matches only: keep user-edited and imported charts intact.
+  const index = DEMOS.findIndex(
+    (raw, i) =>
+      song.path === `Practice charts/${i + 1}.cho` &&
+      song.raw === raw.replaceAll("LibreSong exercises", "Songstage exercises"),
+  );
+  return index < 0 ? song : { ...song, ...parseChordPro(DEMOS[index], song.path) };
+}
 async function readBackup(file) {
   if (!file) return;
   try {
@@ -467,12 +490,12 @@ async function readBackup(file) {
       throw new Error("Backup is larger than 150 MB.");
     const data = JSON.parse(await file.text());
     if (
-      data.format !== "songstage" ||
+      !["libresong", "songstage"].includes(data.format) ||
       data.version !== 1 ||
       !Array.isArray(data.songs) ||
       !Array.isArray(data.setlists)
     )
-      throw new Error("This is not a supported Songstage backup.");
+      throw new Error("This is not a supported LibreSong backup.");
     const ids = new Set();
     const nextSongs = data.songs.map((s) => {
       if (
@@ -483,13 +506,13 @@ async function readBackup(file) {
       )
         throw new Error("Backup contains invalid or duplicate song records.");
       ids.add(s.id);
-      return {
+      return renameBundledDemo({
         ...parseChordPro(s.raw, s.path),
         id: s.id,
         favorite: !!s.favorite,
         offset: validOffset(s.offset),
         displayCapo: validCapo(s.displayCapo),
-      };
+      });
     });
     const setIds = new Set();
     const nextSets = data.setlists.map((s) => {
@@ -955,10 +978,13 @@ document.addEventListener("change", (e) => {
         case "speed":
           await persistPrefs();
           break;
-        case "dark-mode":
-          prefs.dark = target.checked;
+        case "theme-lauds":
+        case "theme-compline":
+        case "theme-vigil":
+          if (!THEMES.some((theme) => theme.id === target.value)) break;
+          prefs.theme = target.value;
           await persistPrefs();
-          render();
+          applyTheme();
           break;
         case "prefer-flats":
           prefs.flats = target.checked;
@@ -1101,7 +1127,18 @@ async function init() {
     const saved = (await db.all("settings")).find(
       (p) => p.id === "preferences",
     );
-    if (saved) prefs = { ...prefs, ...saved };
+    if (saved) {
+      const { dark, ...settings } = saved;
+      prefs = { ...prefs, ...settings, theme: resolveTheme(saved) };
+    }
+    // Only rename untouched bundled examples; user-authored/imported charts stay intact.
+    const renamedDemos = [];
+    songs = songs.map((song) => {
+      const updated = renameBundledDemo(song);
+      if (updated !== song) renamedDemos.push(updated);
+      return updated;
+    });
+    if (renamedDemos.length) await db.save("songs", renamedDemos);
     songs = songs.map((s) => ({ ...s, ...parseChordPro(s.raw, s.path) }));
     if (songs.length) state.selected = songs[0].id;
     render();

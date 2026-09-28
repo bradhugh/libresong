@@ -13,7 +13,7 @@ for (const path of files(root)
   .sort())
   hash.update(path.slice(root.length)).update(readFileSync(path));
 const sw = join(root, "sw.js");
-const version = "songstage-shell-" + hash.digest("hex").slice(0, 12);
+const version = "libresong-shell-" + hash.digest("hex").slice(0, 12);
 writeFileSync(
   sw,
   readFileSync(sw, "utf8").replace(

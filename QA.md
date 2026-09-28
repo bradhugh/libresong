@@ -18,3 +18,13 @@ Verified 28 September 2026 with local Chromium through Playwright. These results
 Screenshots and test-only library/ZIP fixtures are in ignored `output/playwright/`; they are not part of the deployed app or published source. No original song files were edited.
 
 Before a live performance, test installation, airplane-mode launch, wake lock and chart scrolling on each actual device. Some supplied charts are lyrics-only or explicitly marked for musical review; successful import does not certify their musical accuracy.
+
+## LibreSong / LibreSuite theme update
+
+- Product, installation manifest, browser title, icons, built-in chart attribution and export naming now use LibreSong, with LibreSuite branding.
+- Compared all 63 palette color tokens with LibreLog: Lauds, Compline and Vigil match exactly. Inspected desktop theme screenshots and the 390px phone settings dialog; no horizontal overflow.
+- Exercised all three selectors and verified actual rendered backgrounds, persistence on reload, and migration of the former light/night preference to Lauds/Compline.
+- Restored the original Songstage-format backup with 825 songs and a two-entry setlist. IDs, setlist order, transpose (+2) and capo (2) remain intact. Untouched built-in examples receive the new name; imported or edited source files remain unchanged.
+- Exported a LibreSong-format backup and verified its name, format, song count and setlist settings.
+- Reopened the app offline with the selected Vigil theme and stored library available. Existing focused music/import tests continue to pass.
+- Kept the storage identity and hosted origin stable so the rename does not strand existing local libraries. Legacy service-worker caches are cleaned up when the new version activates.
