@@ -11,6 +11,31 @@ A subscription-free, device-local ChordPro songbook for Mac, iPad and Android. T
 5. Use **Stage mode** for a larger chart and **Autoscroll** with adjustable speed. Left/right arrow keys navigate; Space toggles autoscroll when focus is outside a control. Escape exits stage mode. Screen wake lock is requested where the browser supports it.
 6. In **Settings & backup**, export a JSON backup. Restore that file on another device to transfer songs, favorites, setlists and playing keys. Restore asks before replacing the destination library. Sync is not automatic.
 
+### WebDAV backup
+
+Open **Settings & backup → WebDAV backup**. Enter an existing HTTPS folder URL,
+username, and app password, then select **Test & save connection**. Use the same
+server you use with LibreLift, with a folder you choose for LibreSong.
+
+- **Back Up Now** writes `libresong_backup.json`, replacing the previous backup in
+  that folder. It includes songs, favorites, setlists, and transpose/capo choices.
+- **Restore Backup** downloads and validates that file, then shows song/setlist
+  counts before you choose **Replace & restore**. It does not merge libraries.
+- Before replacing local records, the app saves the current library in the same
+  database transaction. **Recover previous library** in Settings & backup lets
+  you preview and restore that copy. The latest restore replaces this recovery
+  copy; export files separately for longer-term history.
+- Credentials are stored only in this browser's local settings. Neither downloaded
+  file backups nor WebDAV backups contain them. **Clear connection** removes the
+  saved connection without deleting songs or the remote backup.
+
+The folder must exist and the server must allow browser CORS requests from
+`https://libresuite.app` (or your standalone app's origin). Allow `OPTIONS`,
+`PROPFIND`, `GET`, and `PUT`, plus the `Authorization`, `Depth`, and `Content-Type`
+request headers. Use the final URL without redirects. No proxy or Cloudflare
+storage service receives your credentials. HTTPS is required except for local
+loopback testing. Backups and restores only run when you request them.
+
 ### Install on a device
 
 - iPad: Safari → Share → Add to Home Screen.
@@ -19,7 +44,7 @@ A subscription-free, device-local ChordPro songbook for Mac, iPad and Android. T
 
 Open the installed app online once, then confirm **Ready for offline play** and test it in airplane mode before a performance. The private hosted version requires signing in to its owner's account online initially. The app shell and imported songs can then be used offline. Private hosting authentication and browser-specific installation behavior still need physical-device testing.
 
-Songs remain in that browser’s IndexedDB. They are not sent to the server, and original files on disk are never modified. Clearing site data or browser eviction can remove the local library. Keep exported backups. Folder import uses the browser’s folder picker; ZIP/file import is the portable alternative. The same folder path updates existing records; exact duplicate content at a new path is skipped. Imports are capped at 2 MB per song and 150 MB per batch/unpacked ZIP.
+Songs remain in that browser’s IndexedDB. They are only sent to your WebDAV server when you select Back Up Now, and original files on disk are never modified. Clearing site data or browser eviction can remove the local library. Keep exported backups. Folder import uses the browser’s folder picker; ZIP/file import is the portable alternative. The same folder path updates existing records; exact duplicate content at a new path is skipped. Imports are capped at 2 MB per song and 150 MB per batch/unpacked ZIP.
 
 ## Features in this first version
 
@@ -36,7 +61,7 @@ Songs remain in that browser’s IndexedDB. They are not sent to the server, and
 
 This is a first working version, not a claim of complete ChordPro or Songbook Buddy parity. It supports the common text/section/chord directives found in the supplied library. Unsupported `{transpose}` directives are visibly flagged in the chart instead of silently pretending they were applied. Advanced grids, ABC/engraved notation and rich ChordPro layout directives are not rendered. Raw source is retained for export. Unknown chord qualities keep their names and transpose their roots/bass notes but may not have a diagram. Generated voicings use standard EADGBE tuning and constrained fret spans; alternative tuning/instrument diagrams and finger-number advice are not included.
 
-No automatic cross-device sync, shared band sessions, MIDI mapping, or audio playback is implemented. File reading/ZIP unpacking runs on the main thread in batches; very large or complex ZIPs can briefly pause the interface. The initial real-library test covered 822 charts. Actual iPad/Android performance, screen wake lock and install behavior must be validated on those devices before treating it as gig-ready.
+WebDAV backup and restore are manual. No automatic cross-device sync, shared band sessions, MIDI mapping, or audio playback is implemented. File reading/ZIP unpacking runs on the main thread in batches; very large or complex ZIPs can briefly pause the interface. The initial real-library test covered 822 charts. Actual iPad/Android performance, screen wake lock and install behavior must be validated on those devices before treating it as gig-ready.
 
 ## Develop locally
 

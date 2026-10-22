@@ -28,3 +28,18 @@ Before a live performance, test installation, airplane-mode launch, wake lock an
 - Exported a LibreSong-format backup and verified its name, format, song count and setlist settings.
 - Reopened the app offline with the selected Vigil theme and stored library available. Existing focused music/import tests continue to pass.
 - Kept the storage identity and hosted origin stable so the rename does not strand existing local libraries. Legacy service-worker caches are cleaned up when the new version activates.
+
+## WebDAV backup and restore (2026-10-22)
+
+- All 16 Node tests pass. A real local HTTP fixture exercises PROPFIND connection
+  checks, PUT backups, GET restores, UTF-8 Basic auth, and the LibreSong filename.
+- Failure tests cover authorization, missing files, storage errors, network/CORS
+  failures, timeouts, invalid/empty JSON, oversized responses, and invalid records.
+- Portable backups omit credentials and preserve favorites, song and setlist
+  transpose/capo values. Legacy Songstage backups remain supported.
+- IndexedDB tests verify that recovery checkpoints and replacements commit
+  together, failed replacements roll back, and connection settings survive.
+- The settings and WebDAV connection form render correctly in local Chrome.
+  Full browser connection/upload/restore verification is pending: another
+  extension popup interrupted automation while entering fixture credentials.
+- No real WebDAV credentials or user song libraries were used in these tests.

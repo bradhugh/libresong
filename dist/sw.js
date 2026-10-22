@@ -1,4 +1,4 @@
-const CACHE = "libresong-shell-082cc1589008";
+const CACHE = "libresong-shell-486c212597b2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,8 @@ const ASSETS = [
   "./core.mjs",
   "./themes.mjs",
   "./storage.mjs",
+  "./backup.mjs",
+  "./webdav.mjs",
   "./styles.css",
   "./vendor/fflate.mjs",
   "./manifest.webmanifest",

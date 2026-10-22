@@ -11,9 +11,12 @@ import {
   DEMOS,
 } from "./core.mjs";
 import * as db from "./storage.mjs";
+import { createBackup, parseBackup, validateBackup, renameBundledDemo, MAX_BACKUP_BYTES } from "./backup.mjs";
+import { createWebDavClient } from "./webdav.mjs";
 import { THEMES, resolveTheme } from "./themes.mjs";
 import { unzipSync, strFromU8 } from "./vendor/fflate.mjs";
 
+const webdav = createWebDavClient();
 const $ = (s) => document.querySelector(s);
 const icons = {
   music:
@@ -451,130 +454,120 @@ function applyTheme() {
 function themePicker() {
   return `<fieldset class="theme-picker"><legend>LibreSuite themes</legend><div class="theme-options">${THEMES.map((theme) => `<label class="theme-card" style="--preview-bg:${theme.background};--preview-accent:${theme.accent};--preview-border:${theme.border}"><input type="radio" id="theme-${theme.id}" name="theme" value="${theme.id}" aria-label="${theme.name}" ${prefs.theme === theme.id ? "checked" : ""}><span class="theme-swatch" aria-hidden="true"></span><strong>${theme.name}</strong><small>${theme.description}</small></label>`).join("")}</div></fieldset>`;
 }
-function settingsDialog() {
+async function settingsDialog() {
+  const recovery = await db.has("settings", "pre-restore-backup");
   modal(
     "Make it yours.",
-    `${themePicker()}<div class="setting-row"><span><strong>Prefer flats when transposing</strong><small>Show B♭ instead of A♯, for example.</small></span><input id="prefer-flats" type="checkbox" role="switch" aria-label="Prefer flats" ${prefs.flats ? "checked" : ""}></div><hr><h3>Your library, on your devices.</h3><p class="muted">Songs are saved in this browser on this device. Export a backup to move your library, setlists and playing keys to your iPad or phone. Sync is not automatic.</p><div class="button-row">${button("backup", "Export backup", "download", "secondary")}${button("choose-backup", "Restore backup", "upload", "secondary")}</div><hr><h3>Install LibreSong</h3><p class="muted">On iPad, open in Safari and choose Share → Add to Home Screen. On Android, use Chrome’s Install app or Add to Home screen. On Mac, use Safari’s Add to Dock or Chrome’s Install option.</p><p class="muted">Open the app online once before going offline. Browser data can be cleared by your device; keep a backup of your collection.</p><div class="storage-detail">${offlineReady ? "✓ App saved for offline use" : "App offline cache is preparing or unavailable"} · ${songs.length} songs stored</div><hr>${button("demo", "Add practice charts", "music", "text-button")}<p class="app-identity">LibreSong<span>Part of LibreSuite</span></p>`,
+    `${themePicker()}<div class="setting-row"><span><strong>Prefer flats when transposing</strong><small>Show B♭ instead of A♯, for example.</small></span><input id="prefer-flats" type="checkbox" role="switch" aria-label="Prefer flats" ${prefs.flats ? "checked" : ""}></div><hr><h3>Your library, on your devices.</h3><p class="muted">Songs are saved in this browser on this device. Export a file or use WebDAV to back up your library, setlists and playing keys. Backups and restores are manual.</p><div class="button-row">${button("backup", "Export backup", "download", "secondary")}${button("choose-backup", "Restore backup", "upload", "secondary")}${button("webdav", "WebDAV backup", "folder", "secondary")}</div>${recovery ? `<p class="muted">A copy of your library from before the last restore is saved on this device.</p>${button("recover-library", "Recover previous library", "back", "text-button")}` : ""}<hr><h3>Install LibreSong</h3><p class="muted">On iPad, open in Safari and choose Share → Add to Home Screen. On Android, use Chrome’s Install app or Add to Home screen. On Mac, use Safari’s Add to Dock or Chrome’s Install option.</p><p class="muted">Open the app online once before going offline. Browser data can be cleared by your device; keep a backup of your collection.</p><div class="storage-detail">${offlineReady ? "✓ App saved for offline use" : "App offline cache is preparing or unavailable"} · ${songs.length} songs stored</div><hr>${button("demo", "Add practice charts", "music", "text-button")}<p class="app-identity">LibreSong<span>Part of LibreSuite</span></p>`,
   );
 }
 function backup() {
   download(
     "libresong-backup-" + new Date().toISOString().slice(0, 10) + ".json",
-    JSON.stringify(
-      {
-        format: "libresong",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        songs: songs.map(({ lines, search, ...s }) => s),
-        setlists: sets,
-      },
-      null,
-      2,
-    ),
+    JSON.stringify(createBackup(songs, sets), null, 2),
   );
   toast("Backup exported. Keep a copy on another device.");
-}
-function renameBundledDemo(song) {
-  // Exact matches only: keep user-edited and imported charts intact.
-  const index = DEMOS.findIndex(
-    (raw, i) =>
-      song.path === `Practice charts/${i + 1}.cho` &&
-      song.raw === raw.replaceAll("LibreSong exercises", "Songstage exercises"),
-  );
-  return index < 0 ? song : { ...song, ...parseChordPro(DEMOS[index], song.path) };
 }
 async function readBackup(file) {
   if (!file) return;
   try {
-    if (file.size > 150 * 1024 * 1024)
-      throw new Error("Backup is larger than 150 MB.");
-    const data = JSON.parse(await file.text());
-    if (
-      !["libresong", "songstage"].includes(data.format) ||
-      data.version !== 1 ||
-      !Array.isArray(data.songs) ||
-      !Array.isArray(data.setlists)
-    )
-      throw new Error("This is not a supported LibreSong backup.");
-    const ids = new Set();
-    const nextSongs = data.songs.map((s) => {
-      if (
-        typeof s.id !== "string" ||
-        ids.has(s.id) ||
-        typeof s.raw !== "string" ||
-        typeof s.path !== "string"
-      )
-        throw new Error("Backup contains invalid or duplicate song records.");
-      ids.add(s.id);
-      return renameBundledDemo({
-        ...parseChordPro(s.raw, s.path),
-        id: s.id,
-        favorite: !!s.favorite,
-        offset: validOffset(s.offset),
-        displayCapo: validCapo(s.displayCapo),
-      });
-    });
-    const setIds = new Set();
-    const nextSets = data.setlists.map((s) => {
-      if (
-        typeof s.id !== "string" ||
-        setIds.has(s.id) ||
-        typeof s.name !== "string" ||
-        !Array.isArray(s.entries)
-      )
-        throw new Error("Backup contains an invalid setlist.");
-      setIds.add(s.id);
-      return {
-        id: s.id,
-        name: s.name.slice(0, 100),
-        entries: s.entries.map((e) => {
-          if (!ids.has(e.songId))
-            throw new Error("A setlist refers to a missing song.");
-          return {
-            songId: e.songId,
-            offset: validOffset(e.offset),
-            displayCapo: validCapo(e.displayCapo),
-          };
-        }),
-      };
-    });
-    modal(
-      "Restore this library?",
-      `<p>This backup contains <strong>${nextSongs.length} songs</strong> and <strong>${nextSets.length} setlists</strong>.</p><p>Restoring replaces the ${songs.length} songs and ${sets.length} setlists on this device. Export your current library first if you want to keep it.</p><div class="button-row">${button("backup", "Export current library", "download", "secondary")}<button id="confirm-restore" class="primary">Replace & restore</button></div>`,
-    );
-    $("#confirm-restore").onclick = async () => {
-      $("#confirm-restore").disabled = true;
-      try {
-        await db.restoreLibrary(nextSongs, nextSets);
-        songs = nextSongs;
-        sets = nextSets;
-        state = {
-          ...state,
-          view: "library",
-          query: "",
-          artist: "",
-          folder: "",
-          favorites: false,
-          selected: songs[0]?.id || null,
-          setId: null,
-          entry: 0,
-          mobileReader: false,
-        };
-        closeModal();
-        render();
-        toast("Library restored.");
-      } catch (e) {
-        report(e);
-      }
-    };
-  } catch (e) {
-    report(e);
+    if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup is larger than 150 MB.");
+    previewRestore(parseBackup(await file.text()));
+  } catch (error) {
+    report(error);
   } finally {
     $("#backup-file").value = "";
   }
 }
-const validOffset = (n) => (Number.isInteger(n) && n >= -24 && n <= 24 ? n : 0);
-const validCapo = (n) => (Number.isInteger(n) && n >= 0 && n <= 12 ? n : 0);
+
+function previewRestore({ songs: nextSongs, setlists: nextSets }) {
+  modal(
+    "Restore this library?",
+    `<p>This backup contains <strong>${nextSongs.length} songs</strong> and <strong>${nextSets.length} setlists</strong>.</p><p>Restoring replaces the ${songs.length} songs and ${sets.length} setlists on this device. A recovery copy of your current library will be saved first. Connection settings stay on this device.</p><div class="button-row">${button("backup", "Export current library", "download", "secondary")}<button id="confirm-restore" class="primary">Replace & restore</button></div>`,
+  );
+  $("#confirm-restore").onclick = () => {
+    $("#confirm-restore").disabled = true;
+    enqueue(async () => {
+      busy = true;
+      try {
+        await db.restoreLibrary(nextSongs, nextSets, { captureBackup: true });
+        songs = nextSongs;
+        sets = nextSets;
+        stopScroll();
+        state = {
+          ...state, view: "library", query: "", artist: "", folder: "", favorites: false,
+          selected: songs[0]?.id || null, setId: null, entry: 0, mobileReader: false,
+        };
+        closeModal();
+        render();
+        toast("Library restored. Your previous library is available in Settings & backup.");
+      } catch (error) {
+        report(error);
+        if ($("#confirm-restore")) $("#confirm-restore").disabled = false;
+      } finally {
+        busy = false;
+      }
+    });
+  };
+}
+
+async function webdavDialog(edit = false, message = "") {
+  const config = await db.get("settings", "webdav");
+  const connected = config?.url && !edit;
+  modal("WebDAV backup", `
+    <p class="muted">Keep a copy of your songs, setlists and playing keys on your WebDAV server. Backups and restores are manual.</p>
+    ${connected ? `
+      <div class="storage-detail webdav-endpoint"><strong>Connected</strong><br>${h(config.url)}<br>Last backup from this device: ${config.lastBackup ? h(new Date(config.lastBackup).toLocaleString()) : "Never"}</div>
+      <p class="muted">Back Up Now replaces libresong_backup.json in this folder. Restore shows a preview before replacing your local library.</p>
+      <div class="button-row">${button("webdav-upload", "Back Up Now", "upload", "primary")}${button("webdav-download", "Restore Backup", "download", "secondary")}</div>
+      <div class="button-row">${button("webdav-edit", "Change connection", null, "text-button")}${button("webdav-disconnect", "Clear connection", null, "text-button")}</div>` : `
+      <div class="webdav-fields">
+        <label for="webdav-url">WebDAV folder URL</label>
+        <input id="webdav-url" type="url" autocomplete="url" placeholder="https://cloud.example.com/remote.php/dav/files/you/LibreSong/" value="${h(config?.url || "")}">
+        <label for="webdav-username">Username</label>
+        <input id="webdav-username" autocomplete="username" value="${h(config?.username || "")}">
+        <label for="webdav-password">App password / token</label>
+        <input id="webdav-password" type="password" autocomplete="current-password">
+      </div>
+      <p class="muted">Use an existing folder. Your server must allow browser connections from this app’s address (CORS).</p>
+      ${button("webdav-connect", "Test & save connection", null, "primary")}
+      ${config?.url ? button("webdav", "Cancel changes", null, "text-button") : ""}`}
+    <p id="webdav-status" role="status" aria-live="polite">${h(message)}</p>
+    <p class="muted">Credentials are saved in this browser on this device and are never included in backups. Clearing the connection leaves your local library and server backup intact.</p>
+  `);
+}
+
+async function webdavAction(action) {
+  const status = $("#webdav-status");
+  const config = action === "webdav-connect" ? {
+    url: $("#webdav-url").value, username: $("#webdav-username").value,
+    password: $("#webdav-password").value,
+  } : await db.get("settings", "webdav");
+  const controls = [...$("#modal").querySelectorAll("button, input")];
+  controls.forEach((control) => { control.disabled = true; });
+  busy = true;
+  status.textContent = action === "webdav-connect" ? "Testing connection…" : action === "webdav-upload" ? "Backing up…" : "Downloading and validating backup…";
+  try {
+    if (action === "webdav-connect") {
+      const checked = await webdav.testConnection(config);
+      await db.save("settings", [{ id: "webdav", ...checked }]);
+      await webdavDialog(false, "Connection tested and saved.");
+    } else if (action === "webdav-upload") {
+      const { songs: currentSongs, setlists: currentSets } = await db.readLibrary();
+      await webdav.upload(config, currentSongs, currentSets);
+      await db.save("settings", [{ ...config, lastBackup: new Date().toISOString() }]);
+      await webdavDialog(false, "Backup saved to WebDAV.");
+    } else {
+      previewRestore(await webdav.download(config));
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    busy = false;
+    controls.forEach((control) => { control.disabled = false; });
+  }
+}
+
 function songOptions() {
   modal(
     "Song options",
@@ -633,6 +626,7 @@ async function addDemos() {
   toast("Practice charts are ready.");
 }
 async function handleAction(action, el) {
+  if (busy) return;
   switch (action) {
     case "close":
       closeModal();
@@ -714,8 +708,27 @@ async function handleAction(action, el) {
       backup();
       break;
     case "settings":
-      settingsDialog();
+      await settingsDialog();
       break;
+    case "webdav":
+    case "webdav-edit":
+      await webdavDialog(action === "webdav-edit");
+      break;
+    case "webdav-connect":
+    case "webdav-upload":
+    case "webdav-download":
+      await webdavAction(action);
+      break;
+    case "webdav-disconnect":
+      await db.remove("settings", "webdav");
+      await webdavDialog(false, "Connection cleared from this device.");
+      break;
+    case "recover-library": {
+      const recovery = await db.get("settings", "pre-restore-backup");
+      if (!recovery) throw new Error("No recovery copy is available.");
+      previewRestore(validateBackup(recovery.backup));
+      break;
+    }
     case "demo":
       await addDemos();
       break;
@@ -1124,9 +1137,7 @@ window.addEventListener("offline", () =>
 async function init() {
   try {
     [songs, sets] = await Promise.all([db.all("songs"), db.all("setlists")]);
-    const saved = (await db.all("settings")).find(
-      (p) => p.id === "preferences",
-    );
+    const saved = await db.get("settings", "preferences");
     if (saved) {
       const { dark, ...settings } = saved;
       prefs = { ...prefs, ...settings, theme: resolveTheme(saved) };

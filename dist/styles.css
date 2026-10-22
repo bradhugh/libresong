@@ -1296,6 +1296,11 @@ progress {
   gap: 10px;
   flex-wrap: wrap;
 }
+.webdav-fields { display: grid; gap: 8px; }
+.webdav-fields label { margin-top: 8px; font-size: 13px; }
+.webdav-fields input { width: 100%; min-width: 0; }
+.webdav-endpoint, #webdav-status { overflow-wrap: anywhere; }
+#webdav-status { font-size: 13px; }
 .storage-detail {
   font-size: 11px;
   color: var(--muted);
