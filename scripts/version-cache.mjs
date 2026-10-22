@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
-const root = new URL("../dist/", import.meta.url).pathname;
+import { join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = resolve(process.argv[2] || fileURLToPath(new URL("../dist/", import.meta.url))) + sep;
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
     f.isDirectory() ? files(join(dir, f.name)) : [join(dir, f.name)],

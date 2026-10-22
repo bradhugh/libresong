@@ -57,6 +57,20 @@ The application uses vendored [fflate 0.8.2](https://github.com/101arrowz/fflate
 
 WebMCP search/open tools are feature-detected. Browsers without the proposed `document.modelContext` interface use the normal UI; WebMCP is optional and does not affect the reader.
 
+## Hosting at libresuite.app/song
+
+Run `npm ci` and `npm run build:suite` to create `dist-suite/song/` for the
+LibreSuite host. This copies the standalone app, scopes its install manifest and
+icons to `/song/`, and fingerprints a separate offline cache. Relative asset URLs
+and service-worker registration keep the app within that path. The original
+`dist/` release remains unchanged. The LibreSuite hosting repository pins the
+published Git commit when building its combined deployment.
+
+The new address has its own browser storage. To bring an existing song library
+across, export a JSON backup from the old address and restore it in the new app.
+The LibreSuite deployment is publicly accessible; imported songs stay local to
+the browser.
+
 ## LibreSuite themes and rename compatibility
 
 Choose **Lauds** (light), **Compline** (dark) or **Vigil** (true black) in Settings & backup. The choice is saved per device and updates the entire app, including charts, dialogs and browser chrome. New installations default to Compline. Existing light/night preferences map to Lauds/Compline. Palettes follow LibreLog’s established LibreSuite tokens; Compline and Lauds theme credit follows that project’s attribution to Joshua Blais.

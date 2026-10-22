@@ -4,3 +4,4 @@ node_modules/
 test-results/
 .playwright-cli/
 output/
+dist-suite/
