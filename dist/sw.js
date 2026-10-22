@@ -1,4 +1,4 @@
-const CACHE = "libresong-shell-486c212597b2";
+const CACHE = "libresong-shell-3a4b7b38f977";
 const ASSETS = [
   "./",
   "./index.html",

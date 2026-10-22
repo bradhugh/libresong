@@ -65,6 +65,7 @@ let state = {
   stage: false,
   limit: 120,
 };
+let pendingRestore = null;
 let actionQueue = Promise.resolve();
 function enqueue(fn) {
   actionQueue = actionQueue.then(fn).catch(report);
@@ -98,11 +99,13 @@ async function persistPrefs() {
   await db.save("settings", [{ id: "preferences", ...prefs }]);
 }
 function closeModal() {
+  pendingRestore = null;
   const modal = $("#modal");
   modal.close();
   modal.innerHTML = "";
 }
 function modal(title, content, cls = "") {
+  pendingRestore = null;
   $("#modal").className = cls;
   $("#modal").innerHTML =
     `<div class="modal-head"><h2>${h(title)}</h2>${button("close", "", "close", "icon-button", 'aria-label="Close dialog"')}</div>${content}`;
@@ -483,32 +486,34 @@ async function readBackup(file) {
 function previewRestore({ songs: nextSongs, setlists: nextSets }) {
   modal(
     "Restore this library?",
-    `<p>This backup contains <strong>${nextSongs.length} songs</strong> and <strong>${nextSets.length} setlists</strong>.</p><p>Restoring replaces the ${songs.length} songs and ${sets.length} setlists on this device. A recovery copy of your current library will be saved first. Connection settings stay on this device.</p><div class="button-row">${button("backup", "Export current library", "download", "secondary")}<button id="confirm-restore" class="primary">Replace & restore</button></div>`,
+    `<p>This backup contains <strong>${nextSongs.length} songs</strong> and <strong>${nextSets.length} setlists</strong>.</p><p>Restoring replaces the ${songs.length} songs and ${sets.length} setlists on this device. A recovery copy of your current library will be saved first. Connection settings stay on this device.</p><div class="button-row">${button("backup", "Export current library", "download", "secondary")}<button id="confirm-restore" data-action="confirm-restore" class="primary">Replace & restore</button></div>`,
   );
-  $("#confirm-restore").onclick = () => {
-    $("#confirm-restore").disabled = true;
-    enqueue(async () => {
-      busy = true;
-      try {
-        await db.restoreLibrary(nextSongs, nextSets, { captureBackup: true });
-        songs = nextSongs;
-        sets = nextSets;
-        stopScroll();
-        state = {
-          ...state, view: "library", query: "", artist: "", folder: "", favorites: false,
-          selected: songs[0]?.id || null, setId: null, entry: 0, mobileReader: false,
-        };
-        closeModal();
-        render();
-        toast("Library restored. Your previous library is available in Settings & backup.");
-      } catch (error) {
-        report(error);
-        if ($("#confirm-restore")) $("#confirm-restore").disabled = false;
-      } finally {
-        busy = false;
-      }
-    });
-  };
+  pendingRestore = { songs: nextSongs, setlists: nextSets };
+}
+
+async function confirmRestore() {
+  if (!pendingRestore) return;
+  const { songs: nextSongs, setlists: nextSets } = pendingRestore;
+  $("#confirm-restore").disabled = true;
+  busy = true;
+  try {
+    await db.restoreLibrary(nextSongs, nextSets, { captureBackup: true });
+    songs = nextSongs;
+    sets = nextSets;
+    stopScroll();
+    state = {
+      ...state, view: "library", query: "", artist: "", folder: "", favorites: false,
+      selected: songs[0]?.id || null, setId: null, entry: 0, mobileReader: false,
+    };
+    closeModal();
+    render();
+    toast("Library restored. Your previous library is available in Settings & backup.");
+  } catch (error) {
+    report(error);
+    if ($("#confirm-restore")) $("#confirm-restore").disabled = false;
+  } finally {
+    busy = false;
+  }
 }
 
 async function webdavDialog(edit = false, message = "") {
@@ -722,6 +727,9 @@ async function handleAction(action, el) {
     case "webdav-disconnect":
       await db.remove("settings", "webdav");
       await webdavDialog(false, "Connection cleared from this device.");
+      break;
+    case "confirm-restore":
+      await confirmRestore();
       break;
     case "recover-library": {
       const recovery = await db.get("settings", "pre-restore-backup");

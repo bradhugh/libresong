@@ -39,7 +39,11 @@ Before a live performance, test installation, airplane-mode launch, wake lock an
   transpose/capo values. Legacy Songstage backups remain supported.
 - IndexedDB tests verify that recovery checkpoints and replacements commit
   together, failed replacements roll back, and connection settings survive.
-- The settings and WebDAV connection form render correctly in local Chrome.
-  Full browser connection/upload/restore verification is pending: another
-  extension popup interrupted automation while entering fixture credentials.
+- Completed the Chrome flow against a local WebDAV fixture: saved and retained
+  a connection, uploaded three practice songs, restored a one-song/one-setlist
+  backup, and verified its +2 transpose and capo 3. Recovered the original
+  three-song library, then cleared the connection without deleting songs.
+- Browser testing caught an inactive restore confirmation button. Restore now
+  uses the same delegated click handling as the other app actions. Both remote
+  restore and recovery confirmation pass in Chrome with no app console errors.
 - No real WebDAV credentials or user song libraries were used in these tests.
