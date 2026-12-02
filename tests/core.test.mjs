@@ -9,7 +9,70 @@ import {
   chordNotes,
   TUNING,
   mod,
+  renderCommentMarkup,
 } from "../dist/core.mjs";
+
+test("comment directives preserve nested ChordPro color markup", () => {
+  for (const directive of ["comment", "c", "ci", "cb", "comment_italic", "comment_box"]) {
+    const raw = `{${directive}: <span foreground="red"><b>My Comment</b></span> }`;
+    const song = parseChordPro(raw);
+    assert.equal(song.raw, raw);
+    assert.equal(song.lines[0].type, "comment");
+    assert.equal(
+      renderCommentMarkup(song.lines[0].text),
+      '<span style="color:red"><b>My Comment</b></span>',
+    );
+  }
+  assert.equal(
+    renderCommentMarkup(`<span foreground='#ff6600' background='yellow'>Play softly</span>`),
+    '<span style="color:#ff6600;background-color:yellow">Play softly</span>',
+  );
+  const song = parseChordPro('{comment: <span foreground="red">Warning: quiet ending</span>}');
+  assert.equal(
+    renderCommentMarkup(song.notes[0]),
+    '<span style="color:red">Warning: quiet ending</span>',
+  );
+});
+test("comment markup supports emphasis, highlighting, entities and balanced output", () => {
+  assert.equal(
+    renderCommentMarkup('<span background="yellow" weight="bold" style="italic"><u>Hold</u></span>'),
+    '<span style="background-color:yellow;font-weight:bold;font-style:italic"><u>Hold</u></span>',
+  );
+  assert.equal(
+    renderCommentMarkup('<span strikethrough="true" underline="double">Cut</span>'),
+    '<span style="text-decoration-line:line-through underline;text-decoration-style:double">Cut</span>',
+  );
+  assert.equal(
+    renderCommentMarkup('<span underline="none" strikethrough="false">Plain</span>'),
+    '<span style="text-decoration-line:none;text-decoration-style:solid">Plain</span>',
+  );
+  assert.equal(renderCommentMarkup("A & B < 3"), "A &amp; B &lt; 3");
+  assert.equal(renderCommentMarkup("&lt;b&gt; &amp; &#35;"), "&lt;b&gt; &amp; &#35;");
+  assert.equal(renderCommentMarkup("<b><i>Hold"), "<b><i>Hold</i></b>");
+  assert.equal(renderCommentMarkup("<b>Hold</i></b>"), "<b>Hold&lt;/i&gt;</b>");
+});
+test("comment markup never forwards arbitrary HTML, attributes or CSS", () => {
+  assert.equal(
+    renderCommentMarkup('<script>alert(1)</script><img src=x onerror=alert(1)>'),
+    "&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;",
+  );
+  assert.equal(
+    renderCommentMarkup('<span foreground="red" onclick="alert(1)" data-action="delete-song" style="position:fixed; background-image:url(https://example.com); color:blue">Text</span>'),
+    '<span style="color:red">Text</span>',
+  );
+  assert.equal(
+    renderCommentMarkup('<span foreground="red;display:none" background="url(evil)" weight="900" style="color:var(--secret)">Text</span>'),
+    "<span>Text</span>",
+  );
+  assert.equal(
+    renderCommentMarkup('<b onclick="alert(1)">Text</b>'),
+    "<b>Text</b>",
+  );
+  assert.equal(
+    renderCommentMarkup('<span foreground="red" broken>Text</span>'),
+    "&lt;span foreground=&quot;red&quot; broken&gt;Text&lt;/span&gt;",
+  );
+});
 
 test("transpose roots and slash bass without changing quality or non-chords", () => {
   assert.equal(transpose("C/G", 2), "D/A");

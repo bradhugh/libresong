@@ -11,6 +11,26 @@ A subscription-free, device-local ChordPro songbook for Mac, iPad and Android. T
 5. Use **Stage mode** for a larger chart and **Autoscroll** with adjustable speed. Left/right arrow keys navigate; Space toggles autoscroll when focus is outside a control. Escape exits stage mode. Screen wake lock is requested where the browser supports it.
 6. In **Settings & backup**, export a JSON backup. Restore that file on another device to transfer songs, favorites, setlists and playing keys. Restore asks before replacing the destination library. Sync is not automatic.
 
+### Comment markup
+
+Use ChordPro's [markup syntax](https://www.chordpro.org/chordpro/chordpro-markup/)
+to make comments stand out:
+
+```chordpro
+{comment: <span foreground="red"><b>My Comment</b></span>}
+{comment: <span foreground="black" background="yellow">Play softly</span>}
+```
+
+Spans support `foreground`, `background`, `weight` (`normal`/`bold`),
+`style` (`normal`/`italic`/`oblique`), `underline` (`none`/`single`/`double`),
+and `strikethrough` (`true`/`false`). Basic tags include `<b>`, `<i>`, `<u>`,
+`<s>`, `<big>`, `<small>`, `<sub>`, `<sup>` and `<tt>`, including nested markup.
+Colors can be names such as `red` or hex codes such as `#ff6600`.
+HTML/CSS syntax such as `style="color: red"` is not ChordPro markup and is not
+supported. Other ChordPro markup features are not implemented. Unsupported tags
+remain visible text, and arbitrary HTML, event handlers and CSS are not executed.
+Choose colors with enough contrast for your selected theme.
+
 ### WebDAV backup
 
 Open **Settings & backup → WebDAV backup**. Enter an existing HTTPS folder URL,

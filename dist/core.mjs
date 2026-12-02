@@ -40,6 +40,69 @@ export const escapeHTML = (s) =>
         c
       ],
   );
+export function renderCommentMarkup(text) {
+  const tags = new Set([
+    "span", "b", "big", "i", "s", "sub", "sup", "small", "tt", "u",
+  ]);
+  const color = (value) =>
+    /^(?:[a-z]+|#[\da-f]{3}|#[\da-f]{6}|#[\da-f]{8})$/i.test(value);
+  const rules = {
+    foreground: ["color", color],
+    background: ["background-color", color],
+    weight: ["font-weight", (v) => /^(normal|bold)$/.test(v)],
+    style: ["font-style", (v) => /^(normal|italic|oblique)$/.test(v)],
+    underline: ["text-decoration-line", (v) => /^(none|single|double)$/.test(v)],
+    strikethrough: ["text-decoration-line", (v) => /^(true|false)$/.test(v)],
+  };
+  const stack = [];
+  let html = "";
+  for (const token of String(text ?? "").split(/(<[^>]*>)/g)) {
+    const tag = token.match(/^<(\/?)([a-z]+)((?:\s+[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*>$/i);
+    const name = tag?.[2].toLowerCase();
+    if (!tag || !tags.has(name) || (tag[1] && tag[3].trim())) {
+      html += escapeHTML(token).replace(
+        /&amp;((?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/gi,
+        "&$1",
+      );
+      continue;
+    }
+    if (tag[1]) {
+      if (stack.at(-1) === name) {
+        stack.pop();
+        html += `</${name}>`;
+      } else html += escapeHTML(token);
+      continue;
+    }
+    const styles = new Map();
+    const decorations = new Set();
+    if (name === "span") {
+      for (const attr of tag[3].matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+        const key = attr[1].toLowerCase();
+        const value = (attr[2] ?? attr[3]).trim();
+        if (Object.hasOwn(rules, key)) {
+          const [property, valid] = rules[key];
+          if (!valid(value)) continue;
+          if (key === "underline") {
+            if (value !== "none") decorations.add("underline");
+            else decorations.delete("underline");
+            styles.set(property, "none");
+            styles.set("text-decoration-style", value === "double" ? "double" : "solid");
+          } else if (key === "strikethrough") {
+            if (value === "true") decorations.add("line-through");
+            else decorations.delete("line-through");
+            styles.set(property, "none");
+          } else styles.set(property, value);
+        }
+      }
+      if (decorations.size)
+        styles.set("text-decoration-line", [...decorations].join(" "));
+    }
+    const style = [...styles].map(([key, value]) => `${key}:${value}`).join(";");
+    html += `<${name}${style ? ` style="${escapeHTML(style)}"` : ""}>`;
+    stack.push(name);
+  }
+  return html + stack.reverse().map((name) => `</${name}>`).join("");
+}
 export function noteValue(note) {
   const m = String(note)
     .replaceAll("♭", "b")
@@ -95,6 +158,8 @@ export function parseChordPro(raw, path = "Untitled.cho") {
     c: "comment",
     ci: "comment",
     cb: "comment",
+    comment_italic: "comment",
+    comment_box: "comment",
     soc: "start_of_chorus",
     eoc: "end_of_chorus",
     sot: "start_of_tab",
